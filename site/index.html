@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BANKBEES tracker · Nifty Bank BeES open, close and RSI</title>
+  <meta name="description" content="Daily open, close and RSI for Nippon India ETF Nifty Bank BeES (NSE: BANKBEES).">
+  <meta name="theme-color" content="#0b0f17">
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="top">
+    <div class="id">
+      <p class="ticker">NSE · BANKBEES</p>
+      <h1 id="name">Nippon India ETF Nifty Bank BeES</h1>
+    </div>
+    <div class="quote">
+      <p class="price" id="price">--</p>
+      <p class="chg" id="chg">--</p>
+      <p class="status"><span class="dot" id="dot"></span><span id="status">Loading</span></p>
+    </div>
+  </header>
+
+  <section class="cards" aria-label="Today">
+    <article class="card"><h2>Today's open</h2><p class="v" id="c-open">--</p><p class="s" id="c-gap">--</p></article>
+    <article class="card"><h2>Last close</h2><p class="v" id="c-close">--</p><p class="s" id="c-close-s">--</p></article>
+    <article class="card"><h2>Open to now</h2><p class="v" id="c-oc">--</p><p class="s" id="c-oc-s">change since the open</p></article>
+    <article class="card"><h2>Day range</h2><p class="v" id="c-range">--</p><p class="s" id="c-52">--</p></article>
+    <article class="card rsi-card">
+      <h2>RSI <span id="c-rsi-p">14</span> · daily</h2>
+      <p class="v" id="c-rsi">--</p>
+      <div class="gauge" aria-hidden="true"><span class="g-os"></span><span class="g-ob"></span><i id="c-rsi-mark"></i></div>
+      <p class="s" id="c-rsi-zone">--</p>
+    </article>
+  </section>
+
+  <section class="panel" aria-label="Chart">
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="View">
+        <button type="button" data-view="daily" aria-pressed="true">Daily</button>
+        <button type="button" data-view="m15" aria-pressed="false">15 min · 1 month</button>
+        <button type="button" data-view="today" aria-pressed="false">5 min · 5 days</button>
+        <button type="button" data-view="weekly" aria-pressed="false">Weekly</button>
+      </div>
+      <div class="seg" role="group" aria-label="Range" id="ranges">
+        <button type="button" data-bars="23" aria-pressed="true">1M</button>
+        <button type="button" data-bars="66" aria-pressed="false">3M</button>
+        <button type="button" data-bars="130" aria-pressed="false">6M</button>
+        <button type="button" data-bars="250" aria-pressed="false">1Y</button>
+        <button type="button" data-bars="750" aria-pressed="false">3Y</button>
+        <button type="button" data-bars="0" aria-pressed="false">All</button>
+      </div>
+      <div class="opts">
+        <label>RSI
+          <select id="rsi-period">
+            <option value="7">7</option>
+            <option value="14" selected>14</option>
+            <option value="21">21</option>
+          </select>
+        </label>
+        <label>Levels
+          <select id="rsi-levels">
+            <option value="30-70" selected>30 / 70</option>
+            <option value="30-50">30 / 50</option>
+            <option value="40-50">40 / 50</option>
+            <option value="40-60">40 / 60</option>
+            <option value="20-80">20 / 80</option>
+          </select>
+        </label>
+        <label class="chk"><input type="checkbox" id="ema20"> EMA 20</label>
+        <label class="chk"><input type="checkbox" id="ema50"> EMA 50</label>
+        <button type="button" class="ghost" id="reset">Reset view</button>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <div class="legend" id="legend" aria-live="polite"></div>
+      <div id="chart"></div>
+    </div>
+    <p class="hint">Drag to move, scroll or pinch to zoom, drag the price or time axis to stretch it. The lower pane is RSI; pick its two levels under Levels.</p>
+  </section>
+
+  <section class="panel" aria-label="Daily open and close">
+    <div class="table-head">
+      <h2>Daily open and close · last month and today</h2>
+      <p class="hint">Click a day to find it on the chart.</p>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th><th>Open</th><th>Close</th><th>Day change</th><th>Gap at open</th>
+            <th>Open to close</th><th>High</th><th>Low</th><th>RSI</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p id="updated">--</p>
+    <p>Data from Yahoo Finance, refreshed about every 5 minutes in NSE hours; quotes may be delayed. Not investment advice. Charts by TradingView Lightweight Charts.</p>
+  </footer>
+
+  <script src="vendor/lightweight-charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
