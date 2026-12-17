@@ -41,6 +41,24 @@ def rows(res: dict) -> list[tuple[int, float, float, float, float, int]]:
     return out
 
 
+def clean(daily: list[list]) -> tuple[list[list], list[str]]:
+    """Drop rows that are not real sessions, so they never reach the chart or the RSI:
+    - placeholders for days without trading: zero volume and open = high = low = close;
+    - isolated bad prices: a close more than 40% away from the previous close while the next close is back within
+      10% of it (Yahoo has 2019-12-19 at 32.95 between closes near 330)."""
+    kept = [r for r in daily if not (r[5] == 0 and r[1] == r[2] == r[3] == r[4])]
+    dropped = [r[0] for r in daily if r not in kept]
+    out = []
+    for i, r in enumerate(kept):
+        prev = out[-1][4] if out else None
+        nxt = kept[i + 1][4] if i + 1 < len(kept) else None
+        if prev and nxt and abs(r[4] / prev - 1) > 0.40 and abs(nxt / prev - 1) < 0.10:
+            dropped.append(r[0])
+            continue
+        out.append(r)
+    return out, sorted(dropped)
+
+
 def main(path: str) -> None:
     daily_res, s1 = get("10y", "1d", "daily")         # "max" silently returns monthly candles
     intra_res, s2 = get("5d", "5m", "intraday")
@@ -52,7 +70,7 @@ def main(path: str) -> None:
     for ts, o, h, lo, c, v in rows(daily_res):
         day = time.strftime("%Y-%m-%d", time.gmtime(ts + off))
         daily[day] = [day, o, h, lo, c, v]          # a repeated date keeps the latest row
-    daily_list = [daily[d] for d in sorted(daily)]
+    daily_list, dropped = clean([daily[d] for d in sorted(daily)])
     intraday = [[ts + off, o, h, lo, c, v] for ts, o, h, lo, c, v in rows(intra_res)]  # times shown as IST
     month15 = [[ts + off, o, h, lo, c, v] for ts, o, h, lo, c, v in rows(month_res)]
 
@@ -71,6 +89,7 @@ def main(path: str) -> None:
         "high_52w": m.get("fiftyTwoWeekHigh"),
         "low_52w": m.get("fiftyTwoWeekLow"),
         "source": source,
+        "dropped_days": dropped,
         "fetched": int(time.time()) + off if source == "live" else market_time,
         "daily": daily_list,
         "intraday": intraday,
@@ -79,7 +98,7 @@ def main(path: str) -> None:
     with open(path, "w") as fh:
         json.dump(data, fh, separators=(",", ":"))
     print(f"{source}: daily {len(daily_list)} rows ({daily_list[0][0]} to {daily_list[-1][0]}), "
-          f"5m {len(intraday)}, 15m {len(month15)}")
+          f"5m {len(intraday)}, 15m {len(month15)}; dropped {dropped}")
 
 
 if __name__ == "__main__":
