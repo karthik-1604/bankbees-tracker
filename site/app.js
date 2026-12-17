@@ -174,6 +174,7 @@
     if (saved) chart.timeScale().setVisibleLogicalRange(saved);
     else applyRange();
     legend(current.length - 1);
+    rsiCard();
   }
 
   function applyRange() {
@@ -259,19 +260,28 @@
     setText("c-range", `${fmt(last.low)} to ${fmt(last.high)}`);
     setText("c-52", `52 weeks: ${fmt(DATA.low_52w)} to ${fmt(DATA.high_52w)}`);
 
-    const r = dailyRsi[n - 1];
-    $("c-rsi-p").textContent = String(period);
-    setText("c-rsi", r == null ? "--" : fmt(r, 1));
-    const [zText, zCls] = zone(r);
-    $("c-rsi-zone").textContent = zText;
-    $("c-rsi").style.color = zCls === "ob" ? "#ff8a87" : zCls === "os" ? "#5fd3c6" : "";
-    $("c-rsi-mark").style.left = `${Math.max(0, Math.min(100, r || 50))}%`;
+    rsiCard();
 
     const f = new Date(DATA.fetched * 1000);
     const age = (Date.now() + 330 * 60000 - f.getTime()) / 60000;
     const when = `${dayLabel(DATA.fetched)}, ${timeLabel(DATA.fetched).split(", ")[1]} IST`;
     $("updated").textContent = (DATA.source === "snapshot" ? `Snapshot of prices up to ${when}; live updates are not on yet.` : `Data fetched ${when}`)
       + (DATA.source !== "snapshot" && open && age > 20 ? ` (about ${Math.round(age)} minutes ago; the next update is on its way)` : "");
+  }
+
+  // The RSI card follows the chart's timeframe (5 min RSI and daily RSI are different numbers); daily is shown below.
+  const TF = { daily: "daily", weekly: "weekly", m15: "15 min", today: "5 min" };
+  function rsiCard() {
+    if (!DATA || !current.length) return;
+    const r = rsiNow[current.length - 1];
+    const daily = dailyRsi[dailyBars.length - 1];
+    $("c-rsi-p").textContent = String(period);
+    $("c-rsi-tf").textContent = TF[view];
+    setText("c-rsi", r == null ? "--" : fmt(r, 1));
+    const [zText, zCls] = zone(r);
+    $("c-rsi-zone").textContent = view === "daily" ? zText : `${zText} · daily RSI ${fmt(daily, 1)}`;
+    $("c-rsi").style.color = zCls === "ob" ? "#ff8a87" : zCls === "os" ? "#5fd3c6" : "";
+    $("c-rsi-mark").style.left = `${Math.max(0, Math.min(100, r || 50))}%`;
   }
 
   function td(text, cls) { const c = document.createElement("td"); c.textContent = text; if (cls) c.className = cls; return c; }
