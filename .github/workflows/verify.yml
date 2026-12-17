@@ -21,6 +21,8 @@ jobs:
         run: SNAPSHOT_ONLY=1 python fetch.py site/data.json
       - name: Page RSI
         run: node checks/rsi_from_page.js
+      - name: Match screenshot closes
+        run: python checks/match_closes.py 656.17 654.77 655.09 655.14
       - name: Compare and check data
         run: python checks/check_rsi.py | tee report.txt
       - name: Report
