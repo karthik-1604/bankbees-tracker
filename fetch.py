@@ -44,18 +44,21 @@ def rows(res: dict) -> list[tuple[int, float, float, float, float, int]]:
 def clean(daily: list[list]) -> tuple[list[list], list[str]]:
     """Drop rows that are not real sessions, so they never reach the chart or the RSI:
     - placeholders for days without trading: zero volume and open = high = low = close;
-    - isolated bad prices: a close more than 40% away from the previous close while the next close is back within
-      10% of it (Yahoo has 2019-12-19 at 32.95 between closes near 330)."""
+    - short runs of bad prices: up to 3 rows whose closes are more than 40% away from the last good close, when the
+      close right after them is back within 10% of it (Yahoo has closes near 33 in Dec 2019 between closes near 330)."""
     kept = [r for r in daily if not (r[5] == 0 and r[1] == r[2] == r[3] == r[4])]
     dropped = [r[0] for r in daily if r not in kept]
-    out = []
-    for i, r in enumerate(kept):
-        prev = out[-1][4] if out else None
-        nxt = kept[i + 1][4] if i + 1 < len(kept) else None
-        if prev and nxt and abs(r[4] / prev - 1) > 0.40 and abs(nxt / prev - 1) < 0.10:
-            dropped.append(r[0])
-            continue
+    out, i = [], 0
+    while i < len(kept):
+        r, prev = kept[i], (out[-1][4] if out else None)
+        if prev and abs(r[4] / prev - 1) > 0.40:
+            back = next((j for j in range(i + 1, min(i + 4, len(kept))) if abs(kept[j][4] / prev - 1) < 0.10), None)
+            if back is not None:
+                dropped += [x[0] for x in kept[i:back]]
+                i = back
+                continue
         out.append(r)
+        i += 1
     return out, sorted(dropped)
 
 
