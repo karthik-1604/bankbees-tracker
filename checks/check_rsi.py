@@ -54,6 +54,20 @@ print("\n== Last 8 daily sessions, RSI 14 (compare with your broker or TradingVi
 for r, v in list(zip(data["daily"], page["daily"]["14"]))[-8:]:
     print(f"{r[0]}  O {r[1]:8.2f}  H {r[2]:8.2f}  L {r[3]:8.2f}  C {r[4]:8.2f}  V {r[5]:>9d}  RSI14 {v:6.2f}")
 
+
+def print_latest():
+    """Latest RSI 14 on every timeframe, with the RSI-based moving average (SMA 14 of RSI) that TradingView also
+    draws in its RSI panel, so a reader can match whichever line and timeframe they are looking at."""
+    import datetime as _dt
+    print("\n== Latest RSI 14 per timeframe (times IST); TradingView also draws an SMA 14 of RSI in the same panel")
+    for key, label in (("daily", "1 day"), ("month15", "15 min"), ("intraday", "5 min")):
+        r = pd.Series([np.nan if v is None else v for v in page[key]["14"]], dtype=float)
+        ma = r.rolling(14).mean()
+        for k in range(len(r) - 3, len(r)):
+            t = data[key][k][0]
+            when = t if isinstance(t, str) else _dt.datetime.utcfromtimestamp(t).strftime("%Y-%m-%d %H:%M")
+            print(f"{label:7s} {when:16s} close {data[key][k][4]:8.2f}  RSI14 {r[k]:6.2f}  RSI-MA14 {ma[k]:6.2f}")
+
 print("\n== Data checks (faults here would distort RSI)")
 df = pd.DataFrame(data["daily"], columns=["date", "o", "h", "l", "c", "v"])
 dups = int(df["date"].duplicated().sum())
@@ -75,5 +89,6 @@ if len(jumps):
 if dups or not order or len(bad_hl):
     problems.append("data faults")
 
+print_latest()
 print("\nRESULT:", "all checks passed" if not problems else "PROBLEMS: " + ", ".join(problems))
 sys.exit(1 if problems else 0)
