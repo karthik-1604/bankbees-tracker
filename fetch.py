@@ -17,6 +17,9 @@ SNAP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "snapshot")
 
 
 def get(rng: str, iv: str, name: str) -> tuple[dict, str]:
+    if os.environ.get("SNAPSHOT_ONLY"):
+        with open(os.path.join(SNAP, f"{name}.json")) as fh:
+            return json.load(fh)["chart"]["result"][0], "snapshot"
     try:
         req = urllib.request.Request(URL.format(sym=SYMBOL, rng=rng, iv=iv), headers={"User-Agent": UA})
         with urllib.request.urlopen(req, timeout=30) as resp:

@@ -1,0 +1,28 @@
+name: verify-rsi
+
+# Checks the page's RSI against two independent calculations and checks the price data. Manual or on change.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["site/app.js", "checks/**", "snapshot/**", "fetch.py", ".github/workflows/verify.yml"]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pandas numpy ta
+      - name: Build data from the snapshot
+        run: SNAPSHOT_ONLY=1 python fetch.py site/data.json
+      - name: Page RSI
+        run: node checks/rsi_from_page.js
+      - name: Compare and check data
+        run: python checks/check_rsi.py | tee report.txt
+      - name: Report
+        if: always()
+        run: test -f report.txt && { echo '```'; cat report.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY" || true
