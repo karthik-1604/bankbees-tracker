@@ -1,9 +1,11 @@
-"""Fetch Nippon India ETF Nifty Bank BeES (NSE: BANKBEES) prices from Yahoo's chart API and write site/data.json.
+"""Build site/data.json for Nippon India ETF Nifty Bank BeES (NSE: BANKBEES) from Yahoo's chart API.
 
-Runs in GitHub Actions only (see .github/workflows/publish.yml). Standard library only. Exits non-zero on bad data so
-a failed fetch never replaces the live page.
+Runs in GitHub Actions only (see .github/workflows/publish.yml). Standard library only. Each series is requested
+once; if Yahoo refuses (it often answers cloud servers with HTTP 429), the saved file in snapshot/ is used instead
+and the page says the data is a snapshot.
 """
 import json
+import os
 import sys
 import time
 import urllib.request
@@ -11,19 +13,18 @@ import urllib.request
 SYMBOL = "BANKBEES.NS"
 URL = "https://query2.finance.yahoo.com/v8/finance/chart/{sym}?range={rng}&interval={iv}&includePrePost=false"
 UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+SNAP = os.path.join(os.path.dirname(os.path.abspath(__file__)), "snapshot")
 
 
-def get(rng: str, iv: str) -> dict:
-    last = None
-    for attempt in range(4):
-        try:
-            req = urllib.request.Request(URL.format(sym=SYMBOL, rng=rng, iv=iv), headers={"User-Agent": UA})
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                return json.load(resp)["chart"]["result"][0]
-        except Exception as exc:  # noqa: BLE001 - retried, then reported
-            last = exc
-            time.sleep(5 * (attempt + 1))
-    sys.exit(f"fetch {rng}/{iv} failed: {last}")
+def get(rng: str, iv: str, name: str) -> tuple[dict, str]:
+    try:
+        req = urllib.request.Request(URL.format(sym=SYMBOL, rng=rng, iv=iv), headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.load(resp)["chart"]["result"][0], "live"
+    except Exception as exc:  # noqa: BLE001 - fall back to the saved snapshot
+        print(f"{name}: live request failed ({exc}); using snapshot")
+    with open(os.path.join(SNAP, f"{name}.json")) as fh:
+        return json.load(fh)["chart"]["result"][0], "snapshot"
 
 
 def rows(res: dict) -> list[tuple[int, float, float, float, float, int]]:
@@ -38,9 +39,10 @@ def rows(res: dict) -> list[tuple[int, float, float, float, float, int]]:
 
 
 def main(path: str) -> None:
-    daily_res = get("max", "1d")
-    intra_res = get("5d", "5m")
-    month_res = get("1mo", "15m")
+    daily_res, s1 = get("10y", "1d", "daily")         # "max" silently returns monthly candles
+    intra_res, s2 = get("5d", "5m", "intraday")
+    month_res, s3 = get("1mo", "15m", "month15")
+    source = "live" if s1 == s2 == s3 == "live" else "snapshot"
     off = int(daily_res["meta"].get("gmtoffset", 19800))
 
     daily = {}
@@ -55,23 +57,26 @@ def main(path: str) -> None:
         sys.exit(f"only {len(daily_list)} daily rows; not publishing")
 
     m = daily_res["meta"]
+    market_time = (m.get("regularMarketTime") or 0) + off
     data = {
         "symbol": "BANKBEES",
         "name": m.get("longName") or "Nippon India ETF Nifty Bank BeES",
         "exchange": m.get("fullExchangeName", "NSE"),
         "currency": m.get("currency", "INR"),
         "price": m.get("regularMarketPrice"),
-        "market_time": (m.get("regularMarketTime") or 0) + off,
+        "market_time": market_time,
         "high_52w": m.get("fiftyTwoWeekHigh"),
         "low_52w": m.get("fiftyTwoWeekLow"),
-        "fetched": int(time.time()) + off,
+        "source": source,
+        "fetched": int(time.time()) + off if source == "live" else market_time,
         "daily": daily_list,
         "intraday": intraday,
         "month15": month15,
     }
     with open(path, "w") as fh:
         json.dump(data, fh, separators=(",", ":"))
-    print(f"daily {len(daily_list)} rows ({daily_list[0][0]} to {daily_list[-1][0]}), intraday {len(intraday)}, month15 {len(month15)} rows")
+    print(f"{source}: daily {len(daily_list)} rows ({daily_list[0][0]} to {daily_list[-1][0]}), "
+          f"5m {len(intraday)}, 15m {len(month15)}")
 
 
 if __name__ == "__main__":

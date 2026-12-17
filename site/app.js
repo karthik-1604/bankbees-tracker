@@ -269,8 +269,9 @@
 
     const f = new Date(DATA.fetched * 1000);
     const age = (Date.now() + 330 * 60000 - f.getTime()) / 60000;
-    $("updated").textContent = `Data fetched ${dayLabel(DATA.fetched)}, ${timeLabel(DATA.fetched).split(", ")[1]} IST`
-      + (open && age > 20 ? ` (about ${Math.round(age)} minutes ago; the next update is on its way)` : "");
+    const when = `${dayLabel(DATA.fetched)}, ${timeLabel(DATA.fetched).split(", ")[1]} IST`;
+    $("updated").textContent = (DATA.source === "snapshot" ? `Snapshot of prices up to ${when}; live updates are not on yet.` : `Data fetched ${when}`)
+      + (DATA.source !== "snapshot" && open && age > 20 ? ` (about ${Math.round(age)} minutes ago; the next update is on its way)` : "");
   }
 
   function td(text, cls) { const c = document.createElement("td"); c.textContent = text; if (cls) c.className = cls; return c; }

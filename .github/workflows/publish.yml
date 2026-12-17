@@ -1,12 +1,12 @@
 name: publish
 
 # Fetches BANKBEES prices and publishes the page to GitHub Pages.
-# Every 5 minutes in NSE hours (08:30 to 16:25 IST, Monday to Friday), twice after the close, and once on Saturday.
+# The 5-minute schedule is paused (see below); a push or a manual run republishes.
 on:
-  schedule:
-    - cron: "*/5 3-10 * * 1-5"
-    - cron: "15 11,14 * * 1-5"
-    - cron: "0 6 * * 6"
+  # schedule: paused; Yahoo refuses GitHub servers (HTTP 429), so the page uses snapshot/ until a live source is added
+  #   - cron: "*/5 3-10 * * 1-5"
+  #   - cron: "15 11,14 * * 1-5"
+  #   - cron: "0 6 * * 6"
   workflow_dispatch:
   push:
     branches: [main]
